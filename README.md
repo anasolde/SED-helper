@@ -49,13 +49,12 @@ SED-helper/
 │        ├── Sedfitter_main.md
 │        └── Template_grids.md
 │
-├── examples/
-│    ├── YSO.csv
-│    ├── Cool.csv
-│    └── MS.csv
-│
-└── results/
-    └── README.md
+└── examples/
+     ├── YSO.csv
+     ├── Cool.csv
+     ├── MS.csv
+     └── results/
+         └── README.md
 ```
 
 
