@@ -7,7 +7,7 @@ from astropy.io import fits
 
 def best_fit (fin, folder_out, name_df, fileout_name, num_out, source_name):               
 
-    '''Create csv file with source parameters by the model selection criterium chosen
+    '''Create csv file with source parameters based on the model selection criterion chosen
        
        fin (str): name of the csv with data
        folder_out (str): path of the output directory
@@ -156,7 +156,7 @@ def best_fit (fin, folder_out, name_df, fileout_name, num_out, source_name):
     
     param_model['Teff']= Teff
     param_model['Av']= Av
-    param_model['Scale']= Scale        # related to distance
+    param_model['Scale']= Scale        # related to distance --> scale = log10 (dist)
     param_model['Alpha']= Alpha        # spectral index
 
 
@@ -219,33 +219,6 @@ def get_class(alpha):
         if cl_min <= alpha < cl_max:
             return cl
     return None
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    
-
-    
-
-
-
-
-
-def 
-
-
 
 
 
