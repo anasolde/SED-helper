@@ -50,11 +50,8 @@ SED-helper/
 │        └── Template_grids.md
 │
 └── examples/
-     ├── YSO.csv
-     ├── Cool.csv
-     ├── MS.csv
-     └── results/
-         └── README.md
+     ├── sample.csv
+     └── README.md
 ```
 
 
