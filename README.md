@@ -32,19 +32,9 @@ SED-helper/
 ├── THIRD_PARTY_NOTICES.md
 ├── requirements.txt
 │
-├── notebooks/
-│   ├── 01_preparation.ipynb
-│   ├── 02_sed_fitting.ipynb
-│   └── 03_analysis.ipynb
-│
 ├── functions
-│    ├── filt.py
-│    ├── KL.py
-│    ├── input_file.py
-│    ├── fitter.py
-│    ├── reading.py
-│    ├── result_files.py
-│    ├── plots_routine.py
+│    ├── functions.py
+│    ├── notebook_routine.ipynb
 │    └── Packages/
 │        ├── Sedfitter_main.md
 │        └── Template_grids.md
