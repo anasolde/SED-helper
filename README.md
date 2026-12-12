@@ -41,7 +41,16 @@ SED-helper/
 │
 └── examples/
      ├── sample.csv
-     └── README.md
+     ├── sample.txt
+     ├── CMD.pdf
+     ├── res_K9.csv
+     ├── res_F3.csv
+     ├── res_BIC.csv
+     ├── README.md
+     └── plots
+          ├── src1.pdf
+          ├── src2.pdf
+          ├── ...
 ```
 
 
