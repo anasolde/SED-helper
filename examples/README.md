@@ -14,11 +14,10 @@ After running the entire notebook, all outputs are written to the same folder:
 - **CMD.pdf** with the colour diagram described in the source paper
 - **res_*method*.csv** the output with all the parameters of the objects and the ones provided by the fit. There are 3 of these, depending on the method: *K9*, *F3*, *BIC*
 
-Along with this, an additional subfolder `out` will be created containing the outputs of the fit itself:
+Along with this, an additional subfolder `out` will be created containing the outputs of the fit itself and auxiliary files. 
 
-- **fitinfo** directory with the outputs of *sedfitter.fit* function
-- **plots** directory with the plots of the best fit employed by the *K9* method
-- Extra auxiliary files and directories with intermediate steps
+
+
   
 ---
 
