@@ -47,7 +47,7 @@ def filter_aboveMS(listInstruments, directories, tempe_lim, outDir):
     if not os.path.exists(outDir):
         os.makedirs(outDir, exist_ok=True)
     
-    for directory in directorys:
+    for directory in directories:
         if not os.path.isdir(directory):
             continue
         pathInfo=os.path.join(directory, fichInfo)
@@ -235,35 +235,36 @@ def filter_aboveMS(listInstruments, directories, tempe_lim, outDir):
     
        
        
-
-def change_grid(original_zip, outDir):
-
-    '''Zip the original model grids, extract the new family model grids to the main 
-       directory and delete the new created folder
+def change_grid(original_zip, outDir, directories):
+    
+    '''Compress the original model grids, delete the original folders,
+       and copy the new family model grids to the current directory.
 
        original_zip (str): Name of the zip where original Richardson grids will be
        outDir (str): Name of the folder where new grids have been saved in filter_aboveMS
+       directories (list[str]): Family models.
     '''
+    original_zip = Path(original_zip)
+    outDir = Path(outDir)
 
     with zipfile.ZipFile(original_zip, "w", zipfile.ZIP_DEFLATED) as zipf:
         for fam in directories:
-    
-            for file in fam.rglob("*"):                               # Write a zip file
+            for file in Path(fam).rglob('*'):       
                 if file.is_file():
                     zipf.write(file, file.relative_to('.'))
+            print(f'{fam}  zipped.')
 
-            print(fam,' zipped.')
-    
-    
-    for new_fam in outDir.iterdir():                             # Move new grids to main directory
+        for fam in directories:
+            fam = Path(fam)
+            shutil.rmtree(fam)
+            print(f'{fam}  deleted.')
+
+    for new_fam in outDir.iterdir():                 
         if new_fam.is_dir():
-            shutil.move(str(new_fam), str(new_fam.name))
-            
-        print(new_fam,' moved to directory.')
-            
+            shutil.copytree(str(new_fam), new_fam.name)
+        print(new_fam, ' moved to directory.')
+
     shutil.rmtree(outDir)
-
-
 
 
 
@@ -289,7 +290,8 @@ def KL(fin):
             (test['W1mag'] - test['W2mag'] < ((0.46 * (test['W2mag'] -test['W3mag'])) - 0.78)) &
             (test['W1mag'] > 13)
     )
-
+    
+    SFG_idx= test.index[test_SFG]
     test= test[~test_SFG]
 
     test_AGN =(
@@ -307,7 +309,8 @@ def KL(fin):
     ) 
     
     AGN= test[test_AGN & ~test_YSO_AGN]
-    test= test[~AGN]
+    AGN_idx= AGN.index
+    test= test[~(test_AGN & ~test_YSO_AGN)]
 
 
     
@@ -358,17 +361,17 @@ def KL(fin):
         (test_yso['W1mag'] - test_yso['W2mag'] < test_yso['W3mag'] - test_yso['W4mag'] - 0.45))
     )
 
+    AGB_idx= test_yso.index[test_AGB]
 
-    test.loc[YSO_trDisk, 'KL'] = 'trDisk'
-    test.loc[YSO_2MASS, 'KL'] = 'Class II'
-    test.loc[YSO_claseII, 'KL'] = 'Class II'
-    test.loc[YSO_claseI, 'KL'] = 'Class I'
+    data.loc[test.index[YSO_trDisk], 'KL'] = 'trDisk'
+    data.loc[test.index[YSO_2MASS], 'KL'] = 'Class II'
+    data.loc[test.index[YSO_classII], 'KL'] = 'Class II'
+    data.loc[test.index[YSO_classI], 'KL'] = 'Class I'
     
-    test.loc[test_SFG, 'KL']= 'cont'
-    test.loc[AGN, 'KL']= 'cont'
-    test.loc[test_AGB, 'KL']= 'cont'
+    data.loc[SFG_idx, 'KL']= 'cont'
+    data.loc[AGN_idx, 'KL']= 'cont'
+    data.loc[AGB_idx, 'KL']= 'cont'
 
-    data['KL']= test.KL
     data.to_csv(fin, index=False)
     
 
@@ -383,7 +386,7 @@ def final_diag(fin):
         fin [str]: Name of the csv file with the magnitudes 
     '''
 
-    data= pd.read_csv(fin)
+    blind= pd.read_csv(fin)
 
     sup_yso= blind[(blind['BPmag']-blind['RPmag'] > 0.75) & (blind['W1mag']-blind['W2mag'] > 0)]
     sup_cool= blind[(blind['BPmag']-blind['RPmag'] > 0.75) & (blind['W1mag']-blind['W2mag'] <= 0)]
@@ -394,9 +397,9 @@ def final_diag(fin):
     blind.loc[list(sup_cool.index), 'Clase_diag'] = 'Cool'
     blind.loc[list(sup_ms.index), 'Clase_diag'] = 'MS'
 
-    os.makedirs('../examples/result', exist_ok=True)
+    blind.to_csv(fin, index=False)
 
-    with PdfPages('../examples/result/plot_final.pdf') as pdf:
+    with PdfPages('../examples/CMD.pdf') as pdf:       # CMD= colour-magnitude diagrams
     
         fig, ax = plt.subplots(1,1, figsize = (6,4.5)) 
         
@@ -552,7 +555,7 @@ def best_fit (fin, folder_out, name_df, fileout_name, num_out, source_name):
 
     '''Create csv file with source parameters based on the model selection criterion chosen
        
-       fin (str): name of the csv with data
+       fin (str): name of the csv with data (sample)
        folder_out (str): path of the output directory
 
        name_df (str): to select among K9, F3, BIC or any other criterium created by user
@@ -591,8 +594,8 @@ def best_fit (fin, folder_out, name_df, fileout_name, num_out, source_name):
 
     param_model= pd.DataFrame(index=col[1:])
     param_model['Source']= names
-    param_model['RAJ2000']= data.RAJ2000
-    param_model['DEJ2000']= data.DEJ2000
+    param_model['RAJ2000']= data['RAJ2000'].values
+    param_model['DEJ2000']= data['DEJ2000'].values
     
 
     
@@ -705,21 +708,21 @@ def best_fit (fin, folder_out, name_df, fileout_name, num_out, source_name):
 
     
 
-    param_model['Teff_gaia']= data.Teff
-    param_model['b_Teff_gaia']= data.b_Teff
-    param_model['B_Teff_gaia']= data.B_Teff
-    param_model['A0_gaia']= data.A0
-    param_model['b_A0_gaia']= data.b_A0
-    param_model['B_A0_gaia']= data.B_A0
-    param_model['rgeo_BJ']= data.rgeo
-    param_model['b_rgeo_BJ']= data.b_rgeo
-    param_model['B_rgeo_BJ']= data.B_rgeo
-    param_model['KL']= data.KL
+    param_model['Teff_gaia']= data['Teff'].values
+    param_model['b_Teff_gaia']= data['b_Teff'].values
+    param_model['B_Teff_gaia']= data['B_Teff'].values
+    param_model['A0_gaia']= data['A0'].values
+    param_model['b_A0_gaia']= data['b_A0'].values
+    param_model['B_A0_gaia']= data['B_A0'].values
+    param_model['rgeo_BJ']= data['rgeo'].values
+    param_model['b_rgeo_BJ']= data['b_rgeo'].values
+    param_model['B_rgeo_BJ']= data['B_rgeo'].values
+    param_model['KL']= data['KL'].values
 
     
 
-    param_model['SPT_fit']= get_sptype(Teff)
-    param_model['Class_fit']= get_sptype(Alpha)
+    param_model['SPT_fit'] = [get_sptype(t) for t in Teff]
+    param_model['Class_fit'] = [get_class(a) for a in Alpha]
 
     param_model.to_csv(fileout_name, index=False)
 
@@ -795,7 +798,7 @@ def read_results(fin, folder_out, K_thres, F_thres, families, source_name):
     num_eachmodel= [7552,67995,67545,7646,67866,67318,6762,6864,56554,59427,64594,65475,64490,64685,64475,65229,254704,513316]
 
     # if every template is used in the fit
-    # num_eachmodel= [10000,90000,90000, 10000,90000,90000,10000,10000,90000, 90000, 90000, 90000, 90000, 90000, 90000, 90000,360000,720000]
+    # num_eachmodel= [10000,90000,90000,10000,90000,90000,10000,10000,90000, 90000, 90000,90000,90000,90000,90000,90000,360000,720000]
 
     #----------------------------------------------------------------------------------------------------
     
@@ -1020,7 +1023,7 @@ def read_results(fin, folder_out, K_thres, F_thres, families, source_name):
 
 
 def create_dir_safe(dir_name):
-    os.makedirs(dir_name, exist_ok=True)
+    os.makedirs(dir_name, exist_ok=True)    
 
 
 
@@ -1053,7 +1056,7 @@ def plot_sed(folder_out, fileout_name, good_models, source_name):
         families.append(family)
     
         
-        Ngood= res_good.loc[familia, source_name+str(source+1)]
+        Ngood= result_good.loc[family, source_name+str(source+1)]
         out_format= ('N', Ngood)  
     
         dst= folder_out+'fitinfo'
@@ -1112,9 +1115,10 @@ def fit_routine(fin, fout, folder_out, out_format, filters, families):
 
     data = pd.read_csv(fin)
     N= data.shape[0]
-    extinction = Extinction.from_file('whitney.r550.par')
+    extinction = Extinction.from_file('./sedfitter_main/examples/kmh94.par', columns=[0, 3],
+                                                 wav_unit=u.micron, chi_unit=u.cm**2 / u.g)
 
-    aps = np.full(len(filters), 3.0)  # Apertures for the filters: [0.5, 22] micras
+    aps = np.full(len(filters), 3.0)  # Apertures for the filters: [0.5, 22] microns
     apertures = aps * u.arcsec
 
     with open(fout) as main:
@@ -1132,7 +1136,7 @@ def fit_routine(fin, fout, folder_out, out_format, filters, families):
                 # Distance and extinction of each source
 
                 distance = [star.b_rgeo/1000, star.B_rgeo/1000] * u.kpc  # geometric distance from Bailer-Jones
-                av = [star.b_A0, star.B_A0]          # extinction from Gaia GSP-Phot
+                av = [star.b_A0, star.B_A0]                       # extinction from Gaia GSP-Phot
 
                 # -------------------------------------------------------------------
 
@@ -1154,7 +1158,7 @@ def fit_routine(fin, fout, folder_out, out_format, filters, families):
                         shutil.copy2(file_output, Path(folder_out+"/fitinfo") / file_output.name)
 
                     except Exception as e:
-                        print(f"Error fuente {source+1} familia {fam}")
+                        print(f"Error source {source+1} in family {fam}")
                         print(e)
 
                 # -------------------------------------------------------------------
